@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import type { LauncherApp, ClipboardEntry } from '../types'
+import { OcrDialog } from './OcrPanel'
 import './SystemTools.css'
 
 type ToolView = 'menu' | 'launcher' | 'clipboard' | 'file-search' | 'notes'
@@ -143,6 +144,8 @@ function ClipboardManager() {
   const [status, setStatus] = useState('')
   const [previewImage, setPreviewImage] = useState<string | null>(null)
   const [showHint, setShowHint] = useState(false)
+  const [ocrSource, setOcrSource] = useState<File | string | null>(null)
+  const ocrFile = useRef<HTMLInputElement>(null)
   const sigRef = useRef('')
 
   // 历史记录由主进程持续维护，这里只负责读取展示
@@ -207,6 +210,7 @@ function ClipboardManager() {
   return (
     <div className="tool-panel">
       <h3>剪贴板管理</h3>
+      {ocrSource && <OcrDialog source={ocrSource} onClose={() => setOcrSource(null)} />}
       {status && <div className="tool-status">{status}</div>}
 
       <div className="clipboard-capture">
@@ -232,6 +236,18 @@ function ClipboardManager() {
         <div className="history-header">
           <label>历史记录 ({history.length})</label>
           <div className="history-actions">
+            <button className="btn-small" onClick={() => ocrFile.current?.click()}>识别本地图片</button>
+            <input
+              ref={ocrFile}
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={e => {
+                const file = e.target.files?.[0]
+                if (file) setOcrSource(file)
+                e.target.value = ''
+              }}
+            />
             <select onChange={e => {
               const val = e.target.value
               if (val === 'all') deleteAll()
@@ -274,6 +290,9 @@ function ClipboardManager() {
                   </div>
                 )}
                 <div className="history-item-actions">
+                  {entry.type === 'image' && (
+                    <button className="btn-small" onClick={() => setOcrSource(entry.content)}>识别文字</button>
+                  )}
                   <button className="btn-small" onClick={() => copyEntry(entry)}>复制</button>
                   <button className="btn-small btn-danger" onClick={() => deleteEntry(entry.id)}>删除</button>
                 </div>

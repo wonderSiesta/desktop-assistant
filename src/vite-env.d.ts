@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 
 import type { ClipboardEntry } from './types'
+import type { OcrMode, OcrRegion, OcrResult } from '../electron/image-ocr.mjs'
 
 interface ElectronAPI {
   minimize: () => void
@@ -24,7 +25,9 @@ interface ElectronAPI {
   clipboardHistoryClear: () => Promise<ClipboardEntry[]>
   clipboardHistoryDeleteBefore: (cutoff: number) => Promise<ClipboardEntry[]>
   fileSearch: (query: string) => Promise<{ name: string; path: string; size: number }[]>
-  ocrImage: (dataUrl: string) => Promise<{ success: boolean; text?: string; error?: string }>
+  ocrImage: (image: Uint8Array | string, mode?: OcrMode, key?: string, region?: OcrRegion) =>
+    Promise<({ success: true } & OcrResult) | { success: false; error: string }>
+  cancelImageOcr: (key: string) => Promise<void>
   getSchedules: () => Promise<unknown[]>
   addSchedule: (schedule: unknown) => Promise<unknown>
 }

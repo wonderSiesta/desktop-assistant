@@ -8,7 +8,9 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "pack": "npm run build && electron-builder --win --dir",
-    "dist": "npm run build && electron-builder --win"
+    "dist": "npm run build && electron-builder --win",
+    "test": "node --test test/ocr.test.mjs",
+    "test:ocr": "npm run build && electron scripts/check-ocr.cjs"
   },
   "build": {
     "appId": "com.desktop-assistant.app",
@@ -19,7 +21,9 @@
     "files": [
       "dist/**/*",
       "dist-electron/**/*",
-      "package.json"
+      "package.json",
+      "THIRD-PARTY-NOTICES.md",
+      "licenses/**/*"
     ],
     "win": {
       "target": "nsis"
@@ -29,7 +33,55 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "shortcutName": "桌面助手"
-    }
+    },
+    "extraResources": [
+      {
+        "from": "electron/ocr",
+        "to": "local-ocr",
+        "filter": [
+          "*.cjs",
+          "model-hashes.json"
+        ]
+      },
+      {
+        "from": "node_modules/onnxruntime-node",
+        "to": "local-ocr/node_modules/onnxruntime-node",
+        "filter": [
+          "package.json",
+          "dist/*.js",
+          "bin/napi-v6/win32/${arch}/*"
+        ]
+      },
+      {
+        "from": "node_modules/onnxruntime-common",
+        "to": "local-ocr/node_modules/onnxruntime-common",
+        "filter": [
+          "package.json",
+          "dist/cjs/**/*.js",
+          "dist/cjs/package.json"
+        ]
+      },
+      {
+        "from": "node_modules/pngjs",
+        "to": "local-ocr/node_modules/pngjs",
+        "filter": [
+          "package.json",
+          "lib/**/*.js",
+          "LICENSE"
+        ]
+      },
+      {
+        "from": "node_modules/@img-text-selection/model-ppocrv6-small",
+        "to": "local-ocr/node_modules/@img-text-selection/model-ppocrv6-small",
+        "filter": [
+          "package.json",
+          "det.onnx",
+          "rec.onnx",
+          "dictionary.json",
+          "LICENSE"
+        ]
+      }
+    ]
   },
   "dependencies": {
     "react": "^18.3.1",
@@ -37,17 +89,21 @@
   },
   "devDependencies": {
     "@electron/packager": "^20.3.0",
+    "@img-text-selection/model-ppocrv6-small": "1.1.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
     "electron": "^33.2.0",
     "electron-builder": "^25.1.8",
+    "onnxruntime-node": "1.31.1",
+    "pngjs": "7.0.0",
     "typescript": "^5.6.3",
     "vite": "^6.0.3",
     "vite-plugin-electron": "^0.28.8"
   },
   "allowScripts": {
     "electron@33.4.11": true,
-    "esbuild@0.25.12": true
+    "esbuild@0.25.12": true,
+    "onnxruntime-node@1.31.1": false
   }
 }

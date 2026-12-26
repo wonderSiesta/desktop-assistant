@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Schedule } from '../types'
 import { parseSchedule } from '../utils/parseSchedule'
+import { OcrDialog } from './OcrPanel'
 import './Schedule.css'
 
 interface ScheduleProps {
@@ -60,31 +61,18 @@ export function ScheduleView({ schedules, onAdd, onRemove, onToggleComplete }: S
   const [showParse, setShowParse] = useState(false)
   const [parseText, setParseText] = useState('')
   const [parseError, setParseError] = useState('')
-  const [ocrBusy, setOcrBusy] = useState(false)
+  const [ocrSource, setOcrSource] = useState<File | string | null>(null)
 
   const daysInMonth = new Date(year, month, 0).getDate()
 
-  const runOcr = async (dataUrl: string) => {
-    setOcrBusy(true)
-    setParseError('')
-    try {
-      const res = await window.electronAPI?.ocrImage(dataUrl)
-      if (res?.success && res.text && res.text.trim()) {
-        setParseText(res.text.trim())
-      } else {
-        setParseError('图片识别失败：' + (res?.error || '未识别到文字'))
-      }
-    } catch (e) {
-      setParseError('图片识别失败：' + (e instanceof Error ? e.message : '未知错误'))
-    } finally {
-      setOcrBusy(false)
-    }
-  }
-
   const readClipboardImage = async () => {
-    const img = await window.electronAPI?.clipboardReadImage()
-    if (img) runOcr(img)
-    else setParseError('剪贴板没有图片')
+    const image = await window.electronAPI?.clipboardReadImage().catch(() => null)
+    if (image) {
+      setParseError('')
+      setOcrSource(image)
+    } else {
+      setParseError('剪贴板没有可用的图片')
+    }
   }
 
   const handleImageFile = (file: File) => {
@@ -92,11 +80,8 @@ export function ScheduleView({ schedules, onAdd, onRemove, onToggleComplete }: S
       setParseError('请选择图片文件')
       return
     }
-    const reader = new FileReader()
-    reader.onload = () => {
-      if (typeof reader.result === 'string') runOcr(reader.result)
-    }
-    reader.readAsDataURL(file)
+    setParseError('')
+    setOcrSource(file)
   }
 
   const handlePaste = (e: React.ClipboardEvent) => {
@@ -206,20 +191,30 @@ export function ScheduleView({ schedules, onAdd, onRemove, onToggleComplete }: S
               value={parseText}
               onChange={e => { setParseText(e.target.value); setParseError('') }}
               onPaste={handlePaste}
-              placeholder={'例如：\n日程表：计算机原理与嵌入式系统\n截止日期：2026/10/12 11:59 PM\n\n也可以直接在这里粘贴截图（如微信截图），自动 OCR 识别'}
+              placeholder={'例如：\n日程表：计算机原理与嵌入式系统\n截止日期：2026/10/12 11:59 PM\n\n也可以直接在这里粘贴截图（如微信截图），识别后可核对、编辑，再填入日程文本'}
               rows={4}
             />
           </div>
-          {ocrBusy && <p className="parse-hint">正在识别图片文字，请稍候…</p>}
+          {ocrSource && (
+            <OcrDialog
+              source={ocrSource}
+              onClose={() => setOcrSource(null)}
+              onUse={(text) => {
+                setParseText(text)
+                setParseError('')
+                setOcrSource(null)
+              }}
+            />
+          )}
           {parseError && <p className="parse-error">{parseError}</p>}
           <div className="parse-actions">
             <button type="button" className="btn-popup" onClick={readClipboard}>
               读取剪贴板文字
             </button>
-            <button type="button" className="btn-popup" onClick={readClipboardImage} disabled={ocrBusy}>
+            <button type="button" className="btn-popup" onClick={readClipboardImage}>
               识别剪贴板图片
             </button>
-            <label className={`btn-popup file-btn ${ocrBusy ? 'disabled' : ''}`}>
+            <label className="btn-popup file-btn">
               选择图片文件
               <input
                 type="file"
